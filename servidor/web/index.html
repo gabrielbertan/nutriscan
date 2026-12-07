@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NutriScan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Estilo "minimalista, foto primeiro": preto e branco; a cor aparece só nos detalhes de cada alimento. */
+  :root {
+    --fundo: #ffffff; --cinza: #f4f4f3; --cinza-2: #e9e9e7; --texto: #0b0b0b; --suave: #77776f;
+    --borda: #ececea; --forte: #0b0b0b; --inverso: #ffffff;
+    --amarelo: #b45309; --amarelo-claro: #fef6e0; --vermelho: #dc2626; --vermelho-claro: #fdecec; --verde: #16a34a;
+    --raio: 28px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: #0a0a0a; --cinza: #161616; --cinza-2: #232323; --texto: #f5f5f4; --suave: #9c9c96;
+      --borda: #202020; --forte: #f5f5f4; --inverso: #0a0a0a;
+      --amarelo: #fbbf24; --amarelo-claro: #241c06; --vermelho: #f87171; --vermelho-claro: #2a1111; --verde: #4ade80;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); -webkit-font-smoothing: antialiased;
+         font-family: "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+  button { font: inherit; }
+
+  /* ---------- Cabeçalho ---------- */
+  header { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--fundo) 88%, transparent);
+           backdrop-filter: blur(14px); border-bottom: 1px solid var(--borda); }
+  .barra-topo { max-width: 1200px; margin: 0 auto; padding: 14px 24px 0; display: flex; align-items: center;
+                gap: 10px 24px; flex-wrap: wrap; }
+  .marca { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 30px; height: 30px; border-radius: 50%; background: var(--forte); color: var(--inverso);
+          display: grid; place-items: center; }
+  header h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.04em; }
+  .conexao { display: flex; align-items: center; gap: 4px 16px; flex-wrap: wrap; margin-left: auto; font-size: 13px; }
+  .status { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
+  .bolinha { width: 8px; height: 8px; border-radius: 50%; background: var(--vermelho); flex: none; }
+  .bolinha.ok { background: var(--verde); animation: pulso 2s infinite; }
+  .bolinha.meio { background: var(--amarelo); animation: none; }
+  @keyframes pulso { 0%,100% { box-shadow: 0 0 0 0 rgba(22,163,74,.45); } 60% { box-shadow: 0 0 0 6px rgba(22,163,74,0); } }
+  .aparelhos { display: flex; gap: 14px; flex-wrap: wrap; color: var(--suave); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+  .chip .bolinha { width: 7px; height: 7px; background: var(--cinza-2); animation: none; }
+  .chip.on .bolinha { background: var(--verde); } .chip.off .bolinha { background: var(--vermelho); }
+  .chip.off { color: var(--vermelho); }
+  nav { max-width: 1200px; margin: 0 auto; padding: 0 24px; display: flex; gap: 26px; }
+  nav button { border: 0; background: none; color: var(--suave); padding: 14px 0 12px; font-size: 15px; font-weight: 600;
+               cursor: pointer; border-bottom: 2px solid transparent; transition: color .15s, border-color .15s; }
+  nav button:hover { color: var(--texto); }
+  nav button.ativo { color: var(--texto); border-bottom-color: var(--forte); }
+
+  main { max-width: 1200px; margin: 0 auto; padding: 28px 24px 80px; }
+  .sobretitulo { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--suave); }
+  h2 { font-size: 26px; font-weight: 800; letter-spacing: -.035em; margin: 0; }
+
+  /* ---------- Refeição: foto + anel ---------- */
+  .palco { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 36px; align-items: center; }
+  .foto { position: relative; border-radius: var(--raio); overflow: hidden; background: var(--cinza); }
+  .foto img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  .foto .sem-foto { aspect-ratio: 4 / 3; display: grid; place-items: center; color: var(--suave); font-weight: 500; }
+  .pilula { position: absolute; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700;
+            padding: 8px 14px; border-radius: 999px; }
+  .pilula.ao-vivo { top: 16px; left: 16px; background: #0b0b0b; color: #fff; letter-spacing: .06em; font-size: 11.5px; }
+  .pilula.ao-vivo i { width: 7px; height: 7px; border-radius: 50%; background: #ef4444; animation: piscar 1.4s infinite; }
+  @keyframes piscar { 50% { opacity: .3; } }
+  .pilula.legenda { bottom: 16px; left: 16px; background: rgba(255,255,255,.92); color: #0b0b0b; }
+
+  .lado { display: flex; flex-direction: column; align-items: center; gap: 26px; }
+  .anel { position: relative; width: min(300px, 80vw); aspect-ratio: 1; }
+  .anel svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .anel .trilho { stroke: var(--cinza); }
+  .anel circle { transition: stroke-dasharray .6s ease, stroke-dashoffset .6s ease; }
+  .anel .centro { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .anel .numero { font-size: 76px; font-weight: 800; letter-spacing: -.06em; line-height: .95; }
+  .anel .unidade { font-size: 15px; font-weight: 600; color: var(--suave); margin-top: 6px; }
+  .numeros { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; border-top: 1px solid var(--borda); }
+  .numeros div { padding: 16px 8px 0; text-align: center; }
+  .numeros div + div { border-left: 1px solid var(--borda); }
+  .numeros b { display: block; font-size: 26px; font-weight: 800; letter-spacing: -.04em; }
+  .numeros span { font-size: 12.5px; color: var(--suave); font-weight: 500; }
+
+  /* ---------- Lista de alimentos ---------- */
+  .cabeca-lista { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin: 48px 0 8px; }
+  .cabeca-lista .lado-dir { color: var(--suave); font-size: 14px; }
+  .lista { border-top: 1px solid var(--borda); }
+  .item { border-bottom: 1px solid var(--borda); padding: 18px 4px; animation: entrar .35s ease both; }
+  @keyframes entrar { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .item .linha-principal { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto auto; align-items: center; gap: 18px; }
+  .icone { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 28px;
+           background: var(--cinza); position: relative; }
+  .icone::after { content: ""; position: absolute; right: 1px; bottom: 1px; width: 13px; height: 13px; border-radius: 50%;
+                  background: var(--cor); border: 3px solid var(--fundo); }
+  .item h3 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -.02em; text-transform: capitalize;
+             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .meta { font-size: 14px; color: var(--suave); margin-top: 3px; }
+  .item .kcal { text-align: right; min-width: 92px; }
+  .item .kcal b { font-size: 30px; font-weight: 800; letter-spacing: -.05em; }
+  .item .kcal span { font-size: 13px; color: var(--suave); font-weight: 600; margin-left: 3px; }
+  .selo { font-size: 12.5px; font-weight: 700; padding: 6px 11px; border-radius: 999px; background: var(--cinza);
+          color: var(--texto); white-space: nowrap; }
+  .item.duvida .selo { background: var(--amarelo-claro); color: var(--amarelo); }
+  .selo.corrigido { color: var(--suave); }
+  .item.duvida { background: linear-gradient(90deg, var(--amarelo-claro), transparent 60%); border-radius: 18px;
+                 border-bottom-color: transparent; padding-left: 14px; padding-right: 14px; margin: 4px 0; }
+  .item > .acoes { gap: 6px; margin: 10px 0 0 64px; }
+  .acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+  button.acao { border: 0; background: var(--cinza); color: var(--texto); padding: 8px 15px; border-radius: 999px;
+                font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background .15s, color .15s; }
+  button.acao:hover { background: var(--cinza-2); }
+  button.acao.leve { background: none; color: var(--suave); padding: 8px 10px; }
+  button.acao.leve:hover { color: var(--texto); background: var(--cinza); }
+  button.acao.perigo:hover { color: var(--vermelho); background: var(--vermelho-claro); }
+  button.acao.principal { background: var(--forte); color: var(--inverso); }
+  button.acao.principal:hover { opacity: .85; }
+  .painel-corrigir { margin: 14px 0 4px 74px; padding: 18px; border-radius: 20px; background: var(--cinza); display: none;
+                     flex-direction: column; gap: 12px; font-size: 14px; }
+  .painel-corrigir.aberto { display: flex; animation: entrar .2s ease both; }
+  .painel-corrigir > div:first-child { font-weight: 700; }
+  .opcoes { display: flex; gap: 6px; flex-wrap: wrap; }
+  .opcoes button.acao { background: var(--fundo); }
+  .opcoes button.escolhido { background: var(--forte); color: var(--inverso); }
+  .campos { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+  input { font: inherit; padding: 10px 14px; border: 1px solid var(--borda); border-radius: 14px; width: 100%;
+          background: var(--fundo); color: var(--texto); }
+  input:focus { outline: 2px solid var(--forte); outline-offset: -1px; }
+  label { display: flex; flex-direction: column; gap: 6px; color: var(--suave); font-size: 13px; font-weight: 600; }
+  .vazio { text-align: center; color: var(--suave); padding: 70px 16px; border-radius: var(--raio); background: var(--cinza);
+           line-height: 1.6; font-size: 16px; }
+  .vazio .grande { font-size: 44px; display: block; margin-bottom: 8px; }
+  .vazio b { color: var(--texto); }
+
+  /* ---------- Histórico e tabela ---------- */
+  .destaques { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 22px 0 30px; border-top: 1px solid var(--borda);
+               border-bottom: 1px solid var(--borda); }
+  .destaques div { padding: 20px 4px; } .destaques div + div { border-left: 1px solid var(--borda); padding-left: 24px; }
+  .destaques b { display: block; font-size: 40px; font-weight: 800; letter-spacing: -.05em; }
+  .destaques span { color: var(--suave); font-size: 13.5px; font-weight: 500; }
+  .grafico { margin-bottom: 34px; }
+  .grafico svg text { fill: var(--suave); font-size: 12px; font-family: inherit; font-weight: 500; }
+  .grafico svg .valor-barra { fill: var(--texto); font-weight: 700; font-size: 13px; }
+  .grafico svg .barra { fill: var(--forte); } .grafico svg .barra.ultima { fill: var(--suave); }
+  .grafico svg .barra:hover { opacity: .75; }
+  .grafico svg .base { stroke: var(--borda); }
+  .tabela-rolar { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 16px 8px; border-bottom: 1px solid var(--borda); font-size: 15px; white-space: nowrap; }
+  th { color: var(--suave); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; }
+  td.num, th.num { text-align: right; }
+  tr.clicavel { cursor: pointer; } tr.clicavel:hover td { background: var(--cinza); }
+  tr.clicavel td:first-child { border-radius: 14px 0 0 14px; } tr.clicavel td:last-child { border-radius: 0 14px 14px 0; }
+  td b { font-weight: 800; }
+  td input { width: 110px; }
+  .nota { color: var(--suave); font-size: 15px; margin: 8px 0 22px; max-width: 640px; line-height: 1.5; }
+  .emoji { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--cinza);
+           margin-right: 12px; font-size: 19px; vertical-align: middle; }
+
+  .aviso { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--forte);
+           color: var(--inverso); padding: 12px 20px; border-radius: 999px; font-size: 14px; font-weight: 600;
+           display: none; z-index: 20; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+  .voltar { margin-bottom: 18px; }
+
+  @media (max-width: 860px) {
+    .palco { grid-template-columns: 1fr; gap: 24px; }
+    .conexao { margin-left: 0; width: 100%; }
+    .item .linha-principal { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; }
+    .item .linha-principal .selo { grid-column: 2; grid-row: 2; justify-self: start; }
+    .item .kcal { grid-column: 3; grid-row: 1 / span 2; min-width: 0; }
+    .icone { width: 48px; height: 48px; font-size: 24px; grid-row: 1 / span 2; }
+    .item > .acoes, .painel-corrigir { margin-left: 50px; }
+    .campos { grid-template-columns: 1fr; }
+    .anel .numero { font-size: 64px; }
+    .destaques b { font-size: 28px; } .destaques div + div { padding-left: 12px; }
+    nav { gap: 20px; } main { padding: 20px 16px 80px; } .barra-topo { padding: 12px 16px 0; } nav { padding: 0 16px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="barra-topo">
+    <div class="marca">
+      <span class="logo" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></span>
+      <h1>NutriScan</h1>
+    </div>
+    <div class="conexao">
+      <div class="status"><span class="bolinha" id="bolinha"></span><span id="status">conectando...</span></div>
+      <div class="aparelhos" id="aparelhos" title="Presença informada pela AWS IoT (tópicos nutriscan/&lt;aparelho&gt;/estado)"></div>
+    </div>
+  </div>
+  <nav>
+    <button data-aba="atual" class="ativo">Refeição</button>
+    <button data-aba="historico">Histórico</button>
+    <button data-aba="tabela">Tabela de kcal</button>
+  </nav>
+</header>
+<main id="conteudo"></main>
+<div class="aviso" id="aviso"></div>
+
+<!-- Bibliotecas: mqtt.js (cliente MQTT que roda no navegador, por WebSocket) e
+     crypto-js (HMAC/SHA-256 para assinar o endereço de conexão da AWS). -->
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+<script>
+// ===================== Configuração =====================
+// AWS: o navegador se conecta no IoT Core como "convidado" do Cognito e só OUVE.
+const AWS_REGIAO   = "us-east-2";
+const AWS_ENDPOINT = "a1nlh2aek7idxu-ats.iot.us-east-2.amazonaws.com";
+const AWS_POOL_ID  = "us-east-2:f6568642-9cb3-4f1e-9589-990ab37e2d68";   // não é segredo
+const TOPICO_RESULTADO = "nutriscan/servidor/resultado";
+// Um tópico por aparelho (a AWS NÃO entrega a mensagem guardada/"retained" para
+// assinaturas com curinga como nutriscan/+/estado; com o nome exato ela entrega).
+const TOPICOS_ESTADO = ["balanca", "camera", "servidor"].map(q => `nutriscan/${q}/estado`);
+// Endereço do servidor (API). Vazio = o mesmo endereço da página (PC ou EC2 direto).
+// No Amplify, coloque aqui o Invoke URL do API Gateway, sem barra no final.
+const API_BASE = "";
+const INTERVALO_MS = 1500;    // sem AWS: pergunta ao servidor local a cada 1,5 s (como antes)
+const RESERVA_MS   = 5000;    // com AWS: só uma checagem de reserva a cada 5 s
+const LIMIAR_DUVIDA = 0.90;  // confiança abaixo disso = destacado em amarelo ("confira")
+const NOMES = { beans: "feijão", beef: "carne", chicken: "frango", fries: "batata frita",
+                rice: "arroz", salad: "salada", tomato: "tomate" };
+// Ícone fixo de cada alimento (emoji: sempre nítido, em qualquer tamanho)
+const ICONES = { beans: "🫘", beef: "🥩", chicken: "🍗", fries: "🍟", rice: "🍚",
+                 salad: "🥬", tomato: "🍅", outro: "🍽️" };
+// Cor forte de cada alimento (barra de composição das kcal)
+const COR_FORTE = { beans: "#7a4a2e", beef: "#c0392b", chicken: "#e08a2c", fries: "#f2c230", rice: "#d9dccf",
+                    salad: "#5cb85c", tomato: "#ff6b57", outro: "#9aa6b2" };
+const COR_ICONE = { beans: "#efe3dc", beef: "#f6dfdc", chicken: "#f8ead8", fries: "#fbf1d3", rice: "#eef0ea",
+                    salad: "#e2f2e2", tomato: "#fbe0dd", outro: "#e9ecef" };
+
+let aba = "atual";           // aba que está aberta
+let refeicaoVista = null;    // null = acompanhando a refeição atual; número = uma refeição do histórico
+let ultimoJson = "";         // para só redesenhar a tela quando algo mudou
+let abertos = new Set();     // ids dos itens com o painel "corrigir" aberto
+
+// ===================== Funções de apoio =====================
+async function api(caminho, opcoes = {}) {
+  const r = await fetch(API_BASE + caminho, { headers: { "Content-Type": "application/json" }, ...opcoes });
+  if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || r.statusText); }
+  return r.json();
+}
+function aviso(texto) {
+  const a = document.getElementById("aviso"); a.textContent = texto; a.style.display = "block";
+  clearTimeout(aviso.t); aviso.t = setTimeout(() => a.style.display = "none", 2500);
+}
+function status(ok, texto) {
+  document.getElementById("bolinha").classList.toggle("ok", ok);
+  document.getElementById("status").textContent = texto;
+}
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const hora = iso => iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "";
+
+// ===================== Atualização ao vivo =====================
+// Quem chama verificarNovidades():
+//   1) a mensagem MQTT que chega em nutriscan/servidor/resultado (na hora, via AWS);
+//   2) um timer de reserva: 5 s com a AWS conectada, 1,5 s sem ela.
+// Ela pede os dados completos (foto, itens, kcal) ao servidor local, pelo HTTP.
+let localOk = true;          // o servidor local (FastAPI) respondeu?
+let awsOk = false;           // o navegador está conectado na AWS IoT?
+let ultimaChecagem = 0;
+
+function atualizarStatus() {
+  if (!localOk) status(false, "servidor local fora do ar");
+  else if (awsOk) { status(true, "ao vivo pela AWS"); }
+  else { status(true, "servidor local ok (sem AWS)");
+         document.getElementById("bolinha").classList.add("meio"); return; }
+  document.getElementById("bolinha").classList.remove("meio");
+}
+
+async function verificarNovidades() {
+  ultimaChecagem = Date.now();
+  if (aba !== "atual") return;
+  try {
+    const dados = refeicaoVista === null ? await api("/api/refeicao/atual")
+                                         : await api("/api/refeicao/" + refeicaoVista);
+    localOk = true;
+    const json = JSON.stringify(dados);
+    if (json !== ultimoJson) { ultimoJson = json; desenharRefeicao(dados); }
+  } catch (e) {
+    localOk = false;
+  }
+  atualizarStatus();
+}
+// O timer roda a cada 0,5 s, mas só pergunta ao servidor quando passou o intervalo da vez.
+setInterval(() => {
+  if (Date.now() - ultimaChecagem >= (awsOk ? RESERVA_MS : INTERVALO_MS)) verificarNovidades();
+}, 500);
+
+// ===================== AWS IoT (MQTT no navegador) =====================
+// Passo 1: Cognito. O navegador pede uma identidade de convidado e troca por uma
+//          credencial temporária (vale ~1 h). Não precisa de login nem de chave fixa.
+async function cognito(alvo, corpo) {
+  const r = await fetch(`https://cognito-identity.${AWS_REGIAO}.amazonaws.com/`, {
+    method: "POST", body: JSON.stringify(corpo),
+    headers: { "Content-Type": "application/x-amz-json-1.1",
+               "X-Amz-Target": "AWSCognitoIdentityService." + alvo } });
+  const dados = await r.json();
+  if (!r.ok) throw new Error(dados.message || dados.__type || r.status);
+  return dados;
+}
+function lerLocal(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function gravarLocal(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} }
+
+let credencial = null;
+async function pegarCredencial() {
+  if (credencial && credencial.Expiration * 1000 - Date.now() > 5 * 60 * 1000) return credencial;
+  // Guarda o IdentityId no navegador: assim ele reaproveita a mesma identidade.
+  let id = lerLocal("nutriscan_identity");
+  for (let tentativa = 0; tentativa < 2; tentativa++) {
+    if (!id) { id = (await cognito("GetId", { IdentityPoolId: AWS_POOL_ID })).IdentityId; gravarLocal("nutriscan_identity", id); }
+    try { credencial = (await cognito("GetCredentialsForIdentity", { IdentityId: id })).Credentials; return credencial; }
+    catch (e) { id = null; gravarLocal("nutriscan_identity", null); if (tentativa) throw e; }
+  }
+}
+
+// Passo 2: assinar o endereço wss:// com a credencial (Assinatura AWS versão 4).
+// É a mesma conta que o SDK da AWS faz por dentro: hash + HMAC em cadeia.
+function enderecoAssinado(c) {
+  const H = CryptoJS, hex = x => x.toString(H.enc.Hex);
+  const servico = "iotdevicegateway";
+  const amzData = new Date().toISOString().replace(/[:-]|\.\d{3}/g, "");   // 20261203T194600Z
+  const dia = amzData.slice(0, 8);
+  const escopo = `${dia}/${AWS_REGIAO}/${servico}/aws4_request`;
+  const query = "X-Amz-Algorithm=AWS4-HMAC-SHA256"
+    + "&X-Amz-Credential=" + encodeURIComponent(c.AccessKeyId + "/" + escopo)
+    + "&X-Amz-Date=" + amzData + "&X-Amz-SignedHeaders=host";
+  const pedido = ["GET", "/mqtt", query, "host:" + AWS_ENDPOINT + "\n", "host", hex(H.SHA256(""))].join("\n");
+  const texto = ["AWS4-HMAC-SHA256", amzData, escopo, hex(H.SHA256(pedido))].join("\n");
+  let chave = H.HmacSHA256(dia, "AWS4" + c.SecretKey);
+  chave = H.HmacSHA256(AWS_REGIAO, chave);
+  chave = H.HmacSHA256(servico, chave);
+  chave = H.HmacSHA256("aws4_request", chave);
+  const assinatura = hex(H.HmacSHA256(texto, chave));
+  return `wss://${AWS_ENDPOINT}/mqtt?${query}&X-Amz-Signature=${assinatura}`
+       + "&X-Amz-Security-Token=" + encodeURIComponent(c.SessionToken);
+}
+
+// Passo 3: conectar, assinar os tópicos e reagir às mensagens.
+const presenca = { balanca: null, camera: null, servidor: null };   // null = ainda não sabemos
+function desenharPresenca() {
+  const nomes = { balanca: "Balança", camera: "Câmera", servidor: "Servidor" };
+  document.getElementById("aparelhos").innerHTML = awsOk ? Object.keys(nomes).map(k => {
+    const p = presenca[k], cls = p === true ? "on" : p === false ? "off" : "";
+    const txt = p === true ? "" : p === false ? " offline" : " ?";
+    return `<span class="chip ${cls}" title="${nomes[k]}: ${p === true ? "online" : p === false ? "offline" : "sem informação"}"><span class="bolinha"></span>${nomes[k]}${txt}</span>`;
+  }).join("") : "";
+}
+
+let clienteMqtt = null;
+async function conectarAws() {
+  if (typeof mqtt === "undefined" || typeof CryptoJS === "undefined") {
+    console.warn("NutriScan: bibliotecas MQTT não carregaram (sem internet?). Usando só o timer.");
+    return;
+  }
+  try {
+    const url = enderecoAssinado(await pegarCredencial());
+    clienteMqtt = mqtt.connect(url, {
+      clientId: "nutriscan-web-" + Math.random().toString(16).slice(2, 10),  // a política exige esse começo
+      protocolVersion: 4, clean: true, keepalive: 30,
+      reconnectPeriod: 0,     // a reconexão é nossa (precisa assinar de novo o endereço)
+      connectTimeout: 10000 });
+    clienteMqtt.on("connect", () => {
+      awsOk = true; atualizarStatus(); desenharPresenca();
+      clienteMqtt.subscribe([TOPICO_RESULTADO, ...TOPICOS_ESTADO], { qos: 0 }, (erro, aceitos) =>
+        console.log("NutriScan: assinaturas", erro ? erro.message : aceitos.map(a => a.topic + " qos " + a.qos).join(", ")));
+    });
+    clienteMqtt.on("message", (topico, payload) => {
+      console.log("NutriScan MQTT <-", topico, payload.toString());
+      if (topico === TOPICO_RESULTADO) { ultimoJson = ""; verificarNovidades(); return; }
+      const quem = topico.split("/")[1];               // nutriscan/<quem>/estado
+      let texto = payload.toString();
+      try { const j = JSON.parse(texto); texto = j.presenca ?? j.estado ?? texto; } catch {}
+      presenca[quem] = /online/i.test(String(texto));
+      desenharPresenca();
+    });
+    clienteMqtt.on("error", e => console.warn("NutriScan MQTT:", e.message));
+    clienteMqtt.on("close", () => {
+      const estava = awsOk; awsOk = false; atualizarStatus(); desenharPresenca();
+      clienteMqtt.removeAllListeners(); clienteMqtt.end(true); clienteMqtt = null;
+      setTimeout(conectarAws, estava ? 2000 : 15000);   // tenta de novo (mais devagar se nem conectou)
+    });
+  } catch (e) {
+    console.warn("NutriScan: não conectou na AWS:", e.message);
+    setTimeout(conectarAws, 15000);
+  }
+}
+
+// ===================== Aba: refeição =====================
+function anelKcal(r) {
+  // Anel do total: cada alimento é um pedaço do anel, do tamanho da sua parte nas kcal.
+  const R = 104, C = 2 * Math.PI * R, partes = r.itens.filter(i => i.kcal > 0);
+  const folga = partes.length > 1 ? 6 : 0;
+  let andou = 0;
+  const arcos = r.total_kcal > 0 ? partes.map(i => {
+    const tam = C * i.kcal / r.total_kcal, chave = i.classe && COR_FORTE[i.classe] ? i.classe : "outro";
+    const arco = `<circle cx="120" cy="120" r="${R}" fill="none" stroke="${COR_FORTE[chave]}" stroke-width="18"
+      stroke-linecap="${partes.length > 1 ? "butt" : "round"}" stroke-dasharray="${Math.max(tam - folga, 1)} ${C}"
+      stroke-dashoffset="${-andou}"><title>${esc(i.nome)}: ${i.kcal} kcal</title></circle>`;
+    andou += tam; return arco;
+  }).join("") : "";
+  return `<div class="anel">
+    <svg viewBox="0 0 240 240" aria-hidden="true">
+      <circle class="trilho" cx="120" cy="120" r="${R}" fill="none" stroke-width="18"/>${arcos}</svg>
+    <div class="centro"><div class="numero">${r.total_kcal}</div><div class="unidade">kcal no prato</div></div>
+  </div>`;
+}
+
+function desenharRefeicao(r) {
+  const el = document.getElementById("conteudo");
+  const voltar = refeicaoVista !== null
+    ? `<button class="acao voltar" onclick="verAtual()">← voltar para a refeição atual</button>` : "";
+  if (!r.id) {
+    el.innerHTML = `<div class="vazio"><span class="grande">🍽️</span>Nenhuma refeição ainda.<br>Coloque o prato vazio e aperte o botão <b>branco</b>.</div>`;
+    return;
+  }
+  const itens = r.itens.map(desenharItem).join("") ||
+    `<div class="vazio"><span class="grande">🥄</span>Prato vazio registrado.<br>Coloque um alimento e aperte o botão <b>vermelho</b>.</div>`;
+  // Foto do prato: sempre a mais recente que chegou (o "?c=" muda a cada clique, então o
+  // navegador baixa a foto nova em vez de mostrar a guardada)
+  const aoVivo = refeicaoVista === null ? `<span class="pilula ao-vivo"><i></i>AO VIVO</span>` : "";
+  const foto = r.foto !== null && r.foto !== undefined
+    ? `<img src="${API_BASE}/foto/${r.id}/${r.foto}?c=${r.foto}" alt="Foto do prato">${aoVivo}
+       <span class="pilula legenda">${r.foto === 0 ? "Prato vazio" : "Depois do alimento " + r.foto}</span>`
+    : `<div class="sem-foto">aguardando a foto da câmera...</div>`;
+  el.innerHTML = `${voltar}
+    <section class="palco">
+      <div class="foto">${foto}</div>
+      <div class="lado">
+        <div class="sobretitulo">Refeição #${r.id}${r.inicio ? " · " + hora(r.inicio) : ""}</div>
+        ${anelKcal(r)}
+        <div class="numeros">
+          <div><b>${r.itens.length}</b><span>alimentos</span></div>
+          <div><b>${r.total_g}</b><span>gramas</span></div>
+          <div><b>#${r.id}</b><span>refeição</span></div>
+        </div>
+      </div>
+    </section>
+    <div class="cabeca-lista"><h2>No prato</h2><span class="lado-dir">toque em "Corrigir" se a rede errou</span></div>
+    <div class="lista">${itens}</div>`;
+}
+
+function desenharItem(it) {
+  const duvida = !it.corrigido && (it.classe === null || it.confianca < LIMIAR_DUVIDA);
+  const selo = it.corrigido ? `<span class="selo corrigido">corrigido</span>`
+             : it.classe === null ? `<span class="selo">não identificado</span>`
+             : `<span class="selo">${duvida ? "confira · " : ""}${Math.round(it.confianca * 100)}%</span>`;
+  const chave = it.classe && ICONES[it.classe] ? it.classe : "outro";
+  // Opções de correção: primeiro o top-3 da rede, depois as outras classes, e "outro"
+  const top = it.top3.map(([c, p]) => c);
+  const ordem = [...top, ...Object.keys(NOMES).filter(c => !top.includes(c))];
+  const opcoes = ordem.map(c => {
+    const p = it.top3.find(([cc]) => cc === c);
+    return `<button class="acao ${c === it.classe ? "escolhido" : ""}" onclick="corrigir(${it.id}, '${c}')">
+              ${ICONES[c]} ${NOMES[c]}${p ? " · " + Math.round(p[1] * 100) + "%" : ""}</button>`;
+  }).join("");
+  const aberto = abertos.has(it.id) ? "aberto" : "";
+  return `<div class="item ${duvida ? "duvida" : ""}">
+    <div class="linha-principal">
+      <div class="icone" style="--cor:${COR_FORTE[chave]}" aria-hidden="true">${ICONES[chave]}</div>
+      <div><h3>${esc(it.nome)}</h3>
+        <div class="meta">${it.peso_g} g · ${it.kcal_100g} kcal/100 g · clique ${it.clique}</div></div>
+      ${selo}
+      <div class="kcal"><b>${it.kcal}</b><span>kcal</span></div>
+    </div>
+    <div class="acoes">
+      <button class="acao leve" onclick="alternar(${it.id})">Corrigir</button>
+      <button class="acao leve perigo" onclick="remover(${it.id})">Remover</button>
+    </div>
+    <div class="painel-corrigir ${aberto}" id="painel-${it.id}">
+      <div>É outro alimento? Escolha:</div>
+      <div class="opcoes">${opcoes}</div>
+      <div class="campos">
+        <label>Não está na lista? Digite o nome
+          <input id="nome-${it.id}" placeholder="ex.: macarrão"></label>
+        <label>kcal por 100 g
+          <input id="kcal-${it.id}" type="number" min="0" max="1000" step="1" value="${it.kcal_100g}"></label>
+      </div>
+      <div class="acoes">
+        <button class="acao principal" onclick="salvarOutro(${it.id})">Salvar</button>
+        <button class="acao" onclick="alternar(${it.id})">Fechar</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function alternar(id) {
+  abertos.has(id) ? abertos.delete(id) : abertos.add(id);
+  document.getElementById("painel-" + id).classList.toggle("aberto");
+}
+async function depoisDeMudar(texto) {
+  aviso(texto); ultimoJson = ""; await verificarNovidades();
+}
+async function corrigir(id, classe) {
+  try { await api(`/api/item/${id}/corrigir`, { method: "POST", body: JSON.stringify({ classe }) });
+        abertos.delete(id); await depoisDeMudar("Corrigido para " + NOMES[classe]); }
+  catch (e) { aviso("Erro: " + e.message); }
+}
+async function salvarOutro(id) {
+  const nome = document.getElementById("nome-" + id).value.trim();
+  const kcal = parseFloat(document.getElementById("kcal-" + id).value);
+  const corpo = { kcal_100g: isNaN(kcal) ? null : kcal };
+  if (nome) { corpo.classe = "outro"; corpo.nome = nome; }
+  try { await api(`/api/item/${id}/corrigir`, { method: "POST", body: JSON.stringify(corpo) });
+        abertos.delete(id); await depoisDeMudar("Salvo"); }
+  catch (e) { aviso("Erro: " + e.message); }
+}
+async function remover(id) {
+  try { await api(`/api/item/${id}`, { method: "DELETE" });
+        aviso("Removido"); ultimoJson = ""; await verificarNovidades();
+        mostrarDesfazer(id); }
+  catch (e) { aviso("Erro: " + e.message); }
+}
+function mostrarDesfazer(id) {
+  const a = document.getElementById("aviso");
+  a.innerHTML = `Removido · <a href="#" style="color:inherit" onclick="restaurar(${id});return false">desfazer</a>`;
+  a.style.display = "block"; clearTimeout(aviso.t); aviso.t = setTimeout(() => a.style.display = "none", 5000);
+}
+async function restaurar(id) {
+  await api(`/api/item/${id}/restaurar`, { method: "POST" }); await depoisDeMudar("Restaurado");
+}
+function verAtual() { refeicaoVista = null; ultimoJson = ""; verificarNovidades(); }
+
+// ===================== Aba: histórico =====================
+async function desenharHistorico() {
+  const el = document.getElementById("conteudo");
+  let lista;
+  try { lista = await api("/api/historico"); localOk = true; atualizarStatus(); }
+  catch (e) { localOk = false; atualizarStatus(); el.innerHTML = `<div class="vazio">Servidor fora do ar.</div>`; return; }
+  if (!lista.length) { el.innerHTML = `<div class="vazio"><span class="grande">📊</span>Nenhuma refeição ainda.</div>`; return; }
+  const comItens = lista.filter(r => r.n_itens > 0);
+  const media = comItens.length ? Math.round(comItens.reduce((a, r) => a + r.total_kcal, 0) / comItens.length) : 0;
+  const maior = Math.max(...lista.map(r => r.total_kcal));
+  el.innerHTML = `<div class="sobretitulo">Histórico</div><h2>Suas refeições</h2>
+    <div class="destaques">
+      <div><b>${lista.length}</b><span>refeições</span></div>
+      <div><b>${media}</b><span>kcal em média</span></div>
+      <div><b>${maior}</b><span>kcal na maior</span></div>
+    </div>
+    ${grafico(lista.slice(0, 12).reverse())}
+    <div class="tabela-rolar"><table>
+    <thead><tr><th>Refeição</th><th>Início</th><th class="num">Alimentos</th><th class="num">Peso</th><th class="num">Total</th></tr></thead>
+    <tbody>${lista.map(r => `<tr class="clicavel" onclick="abrirRefeicao(${r.id})">
+      <td><b>#${r.id}</b></td><td>${hora(r.inicio)}</td><td class="num">${r.n_itens}</td><td class="num">${r.total_g} g</td>
+      <td class="num"><b>${r.total_kcal}</b> kcal</td></tr>`).join("")}</tbody></table></div>`;
+}
+function grafico(lista) {
+  // Gráfico de barras em SVG: kcal de cada refeição (a mais recente em cinza)
+  const L = 900, A = 230, m = 34, max = Math.max(...lista.map(r => r.total_kcal), 1);
+  const w = (L - 10) / Math.max(lista.length, 8);
+  const barras = lista.map((r, i) => {
+    const h = (A - 2 * m) * r.total_kcal / max, x = 5 + i * w + w * 0.2, y = A - m - h;
+    const ultima = i === lista.length - 1 ? "ultima" : "";
+    return `<rect class="barra ${ultima}" x="${x}" y="${y}" width="${w * 0.6}" height="${Math.max(h, 3)}" rx="${Math.min(w * 0.3, 14)}">
+              <title>Refeição ${r.id}: ${r.total_kcal} kcal</title></rect>
+            <text class="valor-barra" x="${x + w * 0.3}" y="${y - 9}" text-anchor="middle">${r.total_kcal}</text>
+            <text x="${x + w * 0.3}" y="${A - 10}" text-anchor="middle">#${r.id}</text>`;
+  }).join("");
+  return `<div class="grafico">
+    <svg viewBox="0 0 ${L} ${A}" width="100%" role="img" aria-label="kcal por refeição">
+      <line class="base" x1="0" x2="${L}" y1="${A - m}" y2="${A - m}"/>${barras}</svg></div>`;
+}
+function abrirRefeicao(id) { refeicaoVista = id; trocarAba("atual", false); }
+
+// ===================== Aba: tabela de kcal =====================
+async function desenharTabela() {
+  const el = document.getElementById("conteudo");
+  const lista = await api("/api/alimentos");
+  el.innerHTML = `<div class="sobretitulo">Configuração</div><h2>kcal por 100 g</h2>
+    <p class="nota">Valores padrão (tabela TACO). Valem para os próximos alimentos reconhecidos;
+    os já salvos não mudam (para esses, use "Corrigir" na refeição).</p>
+    <div class="tabela-rolar"><table><thead><tr><th>Alimento</th><th>kcal / 100 g</th><th></th></tr></thead><tbody>
+    ${lista.map(a => `<tr><td style="text-transform:capitalize"><span class="emoji">${ICONES[a.classe] || ICONES.outro}</span><b>${esc(a.nome)}</b></td>
+      <td><input type="number" id="tab-${a.classe}" min="0" max="1000" value="${a.kcal_100g}"></td>
+      <td class="num"><button class="acao principal" onclick="salvarTabela('${a.classe}')">Salvar</button></td></tr>`).join("")}
+    </tbody></table></div>`;
+}
+async function salvarTabela(classe) {
+  const v = parseFloat(document.getElementById("tab-" + classe).value);
+  try { await api("/api/alimentos/" + classe, { method: "PUT", body: JSON.stringify({ kcal_100g: v }) });
+        aviso("Salvo: " + NOMES[classe] + " = " + v + " kcal/100 g"); }
+  catch (e) { aviso("Erro: " + e.message); }
+}
+
+// ===================== Abas =====================
+function trocarAba(nova, resetar = true) {
+  aba = nova;
+  if (resetar && nova === "atual") refeicaoVista = null;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("ativo", b.dataset.aba === nova));
+  ultimoJson = "";
+  if (nova === "atual") verificarNovidades();
+  if (nova === "historico") desenharHistorico();
+  if (nova === "tabela") desenharTabela();
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => trocarAba(b.dataset.aba));
+verificarNovidades();
+conectarAws();
+</script>
+</body>
+</html>

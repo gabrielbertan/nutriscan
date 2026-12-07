@@ -1,0 +1,8 @@
+paho-mqtt>=2.1
+torch
+torchvision
+scipy
+pillow
+numpy
+fastapi
+uvicorn

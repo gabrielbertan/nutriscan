@@ -1,0 +1,14 @@
+[
+  {
+    "source": "/api/<*>",
+    "target": "http://13.184.185.56:8000/api/<*>",
+    "status": "200",
+    "condition": null
+  },
+  {
+    "source": "/foto/<*>",
+    "target": "http://13.184.185.56:8000/foto/<*>",
+    "status": "200",
+    "condition": null
+  }
+]
